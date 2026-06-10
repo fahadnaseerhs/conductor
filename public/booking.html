@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schedule Your Interview — Tethr</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dark-theme flex-center">
+  <div class="bg-gradient-glow top-left"></div>
+  <div class="bg-gradient-glow bottom-right"></div>
+
+  <!-- Loading State Panel -->
+  <div class="booking-flow-card" id="booking-loading-view">
+    <div class="card glassmorphism text-center p-5">
+      <div class="loading-spinner mb-4">
+        <div class="spinner"></div>
+      </div>
+      <h2>Verifying Booking Link...</h2>
+      <p class="text-muted">Connecting securely to retrieve available slots.</p>
+    </div>
+  </div>
+
+  <!-- Error State Panel (Expired, invalid, used link) -->
+  <div class="booking-flow-card" id="booking-error-view" style="display: none;">
+    <div class="card glassmorphism text-center p-5">
+      <i data-lucide="x-octagon" class="large-icon text-error mb-3"></i>
+      <h2 id="error-title">Invalid Scheduling Link</h2>
+      <p class="text-muted mb-4" id="error-desc">This scheduling link is either invalid, has expired, or has already been used to confirm a booking.</p>
+      <div class="info-alert" id="error-waiting-info" style="display: none;">
+        <i data-lucide="info" class="text-primary"></i>
+        <p>You have been placed on the waiting list. You will be notified automatically if slots open up.</p>
+      </div>
+      <p class="text-xs text-muted mt-4">If you believe this is an error, please reach out to <a href="mailto:hr@tethrhq.com">hr@tethrhq.com</a></p>
+    </div>
+  </div>
+
+  <!-- Main Booking Flow Screen -->
+  <div class="booking-flow-card" id="booking-main-view" style="display: none;">
+    <div class="card glassmorphism p-0 overflow-hidden">
+      <!-- Candidate Welcome Banner -->
+      <div class="booking-header">
+        <div class="booking-header-content">
+          <span class="badge badge-accent">Tethr Interview Coordinator</span>
+          <h2 id="candidate-welcome">Hello, John Doe</h2>
+          <p id="candidate-role-summary">Schedule your interview for <strong>Senior Backend Engineer</strong> with <strong>SynAck</strong>.</p>
+        </div>
+      </div>
+
+      <div class="booking-body-layout">
+        <!-- Date Selection Panel -->
+        <div class="date-selector-panel">
+          <h3 class="panel-subtitle"><i data-lucide="calendar"></i> 1. Select Date</h3>
+          <div class="date-list-grid" id="date-buttons-grid">
+            <!-- Dynamic dates will be injected here -->
+          </div>
+        </div>
+
+        <!-- Slot Selection Panel -->
+        <div class="slots-selector-panel">
+          <h3 class="panel-subtitle">
+            <i data-lucide="clock"></i> 2. Choose Time
+            <span class="timezone-lbl">(Local Time)</span>
+          </h3>
+          
+          <div id="slots-empty-state" class="empty-state p-4 text-center">
+            <i data-lucide="calendar-days" class="text-muted mb-2"></i>
+            <p>Please select a date on the left to view available times.</p>
+          </div>
+
+          <div id="slots-no-availability" class="empty-state p-4 text-center" style="display: none;">
+            <i data-lucide="alert-triangle" class="text-warning mb-2"></i>
+            <p class="mb-3">No available slots for this date.</p>
+            <button class="btn btn-outline btn-sm" id="join-waiting-btn">
+              <i data-lucide="hourglass"></i>
+              <span>Join Waiting List</span>
+            </button>
+          </div>
+
+          <div class="slots-grid" id="time-slots-grid" style="display: none;">
+            <!-- Dynamic 30-min slots will be injected here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Checkout Footer -->
+      <div class="booking-footer" id="checkout-footer" style="display: none;">
+        <div class="footer-selected-details">
+          <i data-lucide="check-circle" class="text-success"></i>
+          <div>
+            <span class="selected-time-lbl">Selected Slot</span>
+            <strong id="selected-slot-display">Tuesday, Oct 12 at 10:30 AM</strong>
+          </div>
+        </div>
+        <div class="footer-actions">
+          <button class="btn btn-outline" id="cancel-selection-btn">Cancel</button>
+          <button class="btn btn-primary" id="confirm-booking-btn">
+            <span id="confirm-btn-text">Confirm Booking</span>
+            <i data-lucide="check" id="confirm-btn-icon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success confirmation view -->
+  <div class="booking-flow-card" id="booking-success-view" style="display: none;">
+    <div class="card glassmorphism text-center p-5">
+      <div class="success-animation mb-3">
+        <i data-lucide="calendar-check" class="large-icon text-success"></i>
+      </div>
+      <h2>Interview Scheduled!</h2>
+      <p class="text-muted mb-4" id="success-summary">Your interview is confirmed for Tuesday, Oct 12 from 10:30 AM - 11:00 AM.</p>
+      
+      <div class="success-details card-outline mb-4">
+        <div class="success-row">
+          <span>Attendee</span>
+          <strong id="success-candidate-email">john.doe@example.com</strong>
+        </div>
+        <div class="success-row">
+          <span>Host</span>
+          <strong id="success-client-gmail">synack@gmail.com</strong>
+        </div>
+        <div class="success-row">
+          <span>Notion Stage</span>
+          <strong class="text-accent">Interview Scheduled</strong>
+        </div>
+      </div>
+
+      <p class="text-sm">A calendar invitation has been sent to your email with a Google Meet link.</p>
+      <p class="text-xs text-muted mt-3">You can close this tab now.</p>
+    </div>
+  </div>
+
+  <script src="js/booking-portal.js"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>

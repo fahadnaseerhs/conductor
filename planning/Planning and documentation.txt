@@ -1,0 +1,195 @@
+#### What You Are Actually Building
+A recruitment scheduling platform with three sides:
+1. Tethr Control Panel — internal dashboard, Tethr team uses this
+2. Candidate Facing — booking page, candidate uses this
+3. Client Facing — availability management, client uses this
+Plus a backend that connects everything and makes sure the right candidate is talking to the right client.
+#### Side 1 — Tethr Control Panel (Internal Dashboard)
+This is where Tethr runs everything. One login, full visibility.
+#### Client Management Section
+- Add a new client by entering their name and Gmail address
+- System automatically assigns them a Client Code (e.g. CLI-001, CLI-002)
+- That client code is what links everything together across the whole system
+- View all active clients, their status, and how many open roles they have
+#### Role / Job Management Section
+- Under each client you create roles (e.g. "Senior Backend Engineer for SynAck")
+- Each role gets its own ID that connects to a specific Notion database page
+- This is where you assign which Notion kanban board belongs to which client and which role
+- So when you move a candidate on the SynAck board, the system knows it is SynAck's calendar to check
+#### Candidate Pipeline View
+- Mirrors your Notion kanban but inside the dashboard
+- When you move a candidate to "Approved" stage, the system triggers automatically
+- You can see each candidate's current status — Approved, Link Sent, Slot Picked, Interview Scheduled, Waiting, Pending Feedback
+- No manual Notion updates needed after the initial approval
+#### Approval Action
+- When Tethr approves a candidate, the dashboard shows a button: Send Scheduling Link
+- Tethr clicks it, system does everything else
+- Or you can set it to trigger automatically when Notion stage changes to Approved — either way works
+#### Communication Log
+- Every email sent to every candidate is logged here with timestamp
+- Every booking made is recorded here
+- If something goes wrong you can see exactly where it broke
+#### Side 2 — Client Facing Portal
+This is the page you give to the client. Simple, minimal, they use it rarely.
+#### What the Client Does Here
+- Client opens their portal (unique link per client, protected by a simple login or magic link via their Gmail)
+- They see a weekly calendar view of their own availability
+- They can block time they are not available for interviews
+- They can open time windows for interviews (e.g. every Tuesday and Thursday 10am to 3pm)
+#### Why This Is Better Than Scanning Their Gmail
+You mentioned scanning from email — that means reading their Gmail inbox to detect free slots. This is technically possible but unreliable and invasive. The client portal approach is cleaner:
+- Client sets their interview availability windows once
+- Your system reads those windows plus their Google Calendar to find actual free slots
+- Client only comes back when their availability changes
+#### Google Calendar Connection
+- Client connects their Google Calendar from this portal (one click OAuth, same as "Login with Google")
+- From that point your system reads their real calendar live
+- Client never manually enters anything again unless their availability windows change
+#### Side 3 — Candidate Facing Page
+This is the scheduling page the candidate receives via email.
+#### What the Candidate Sees
+- A clean page showing available slots for their specific interview
+- Slots are generated live by reading the client's Google Calendar against their availability windows
+- Candidate picks a slot, enters their name and email (pre-filled if pulled from Notion), confirms
+#### On Confirmation
+- Google Calendar event created with client and candidate as attendees
+- Both receive automatic Google Calendar invite with all details
+- Notion stage updated to "Interview Scheduled" automatically
+- Candidate receives confirmation email from hr@tethrhq.com
+- Tethr dashboard updates in real time
+#### Security
+- Each candidate gets a unique one-time link tied to their candidate ID and client ID
+- Link expires after they book or after 7 days
+- A random person cannot guess or reuse the link
+#### The Backend — The Brain of the System
+This is not a dashboard, it is the logic layer running behind everything.
+#### What It Manages
+Client-Candidate Matching
+Every booking request carries a candidate ID and a client ID. Backend verifies they match before showing any slots. A candidate approved for SynAck cannot accidentally book into a different client's calendar.
+Availability Calculation
+Takes the client's availability windows (set in client portal) and subtracts all busy blocks from Google Calendar freebusy API. What remains are the bookable slots shown to the candidate.
+Concurrent Booking Conflict
+If two candidates try to book the same slot at the same time, the first confirmation wins. Second candidate is moved to Waiting automatically and notified.
+Notion Sync
+All stage changes flow through here. Notion is the source of truth for candidate data. Backend reads from Notion and writes back to Notion at key moments.
+Email System
+All emails sent from hr@tethrhq.com via Gmail API. Backend manages:
+- Scheduling link email to candidate
+- Confirmation email after booking
+- Waiting list notification when new slots open
+- Daily digest to Tethr team showing yesterday's interviews
+#### The Email Reply Button You Mentioned
+You said people should be able to reply via a button in email. This is called a one-click action email. Practically it works like this:
+- Backend sends an email to the Tethr team member saying "Candidate X has been approved for Client Y — confirm sending the scheduling link?"
+- Email contains a Confirm button and a Hold button
+- Each button is a unique URL that hits your backend when clicked
+- Backend records the action and proceeds or pauses accordingly
+This is useful as a second human checkpoint before the scheduling link goes out. Keeps a human in the loop without requiring anyone to log into the dashboard.
+#### How Many Dashboards and What Is In Each
+			Dashboard
+			Who Uses It
+			Key Features
+			Tethr Control Panel
+			Tethr team
+			Client management, role management, candidate pipeline, communication log, approval actions
+			Client Portal
+			Each client
+			Availability windows, Google Calendar connection, view upcoming interviews
+			Candidate Booking Page
+			Each candidate
+			View slots, pick slot, confirm booking
+Three interfaces. One backend. One source of truth in Notion.
+#### Scalability Design
+Adding a new client
+Create client record in control panel, assign client code, client connects their Google Calendar from their portal. Done. No new infrastructure, no new configuration files, no developer involvement.
+Adding a new role for existing client
+Create role under that client, link it to the Notion board page. Done.
+100 candidates for one role
+Each gets a unique link. Backend handles them all independently. Google Calendar reads are separate per request. No bottleneck.
+Multiple Tethr team members
+Control panel supports multiple logins with role permissions. A junior team member can approve candidates but cannot delete clients.
+Multiple clients scheduling simultaneously
+Each booking is isolated by client ID. SynAck's calendar and Client B's calendar never interact. System handles them in parallel.
+#### Full Process in Order
+1. Tethr adds client to control panel, client gets their portal link
+2. Client connects Google Calendar and sets availability windows once
+3. Tethr screens candidate through normal process, candidate record lives in Notion
+4. Tethr approves candidate in control panel (or moves to Approved in Notion)
+5. Backend sends Tethr team an email with Confirm button
+6. Tethr clicks Confirm, backend sends candidate their unique scheduling link
+7. Candidate opens link, sees live slots, picks one, confirms
+8. Google Calendar event created, both parties get invite
+9. Notion updates to Interview Scheduled automatically
+10. If no slots available, candidate goes to Waiting, gets notified automatically when slots open
+11. After interview date passes, candidate moves to Pending Feedback automatically
+12. Tethr gets daily digest of all interviews completed and awaiting feedback
+### goals 
+- [ ] Goal 1 — Client Management
+- Tethr can create a new client record with name and Gmail address
+- System auto-generates a unique client code (CLI-001, CLI-002 format)
+- Client code links that client to their calendar, their roles, and their candidates everywhere in the system
+- Client record is stored in PostgreSQL and retrievable by code
+- [ ] Goal 2 — Role and Notion Board Linking
+- Tethr can create a role under a client (e.g. Senior Backend Engineer for SynAck)
+- Each role is linked to a specific Notion database page ID
+- When a candidate moves on SynAck's Notion board, system knows it is SynAck's calendar to check — not any other client
+- [ ] Goal 3 — Notion Sync (Two Way)
+- System reads candidate records and their current stage from Notion
+- System writes stage updates back to Notion at key moments (Interview Scheduled, Waiting, Pending Feedback)
+- Notion remains the source of truth for candidate data, Conductor never contradicts it
+- [ ] Goal 4 — Candidate Approval Flow
+- When a candidate is moved to Approved in Notion or in the Control Panel, Conductor detects it
+- Conductor sends Tethr team a Confirm/Hold email with one-click action buttons
+- On Confirm, system generates a unique booking token tied to that candidate and that client only
+- Token is stored with a 7-day expiry and a single-use flag
+- [ ] Goal 5 — Booking Token Security
+- Every candidate gets a unique URL that no one else can guess
+- Token is validated before any slot data is shown — wrong token, expired token, or already-used token all get rejected
+- Token is marked used immediately on booking confirmation so it cannot be reused
+- [ ] Goal 6 — Availability Calculation
+- System reads the client's availability windows (set by client in their portal)
+- System reads the client's Google Calendar live via freebusy API
+- System subtracts busy blocks from availability windows
+- What remains is the exact list of bookable slots shown to the candidate
+- [ ] Goal 7 — Concurrent Booking Protection
+- If two candidates request the same slot, system locks the slot the moment the first candidate starts confirming
+- First confirmation wins, slot is finalized
+- Second candidate is automatically moved to Waiting and notified by email
+- Lock is released if confirmation fails or times out so the slot does not disappear permanently
+- [ ] Goal 8 — Booking Confirmation Chain
+When a candidate confirms a slot, all of the following happen in sequence without any manual action:
+- Slot is finalized and written to database
+- Google Calendar event is created with client and candidate as attendees
+- Both receive Google Calendar invites automatically
+- Notion stage is updated to Interview Scheduled
+- Candidate receives confirmation email from hr@tethrhq.com
+- Tethr dashboard reflects the update in real time
+- [ ] Goal 9 — Waiting List Management
+- If no slots are available when candidate opens their link, they are placed on Waiting automatically
+- When a new slot opens (cancellation or client adds availability), waiting candidates are notified by email in order
+- Waiting status is reflected in Notion and in the Control Panel
+- [ ] Goal 10 — Google Calendar OAuth Per Client
+- Each client connects their Google Calendar once from their portal
+- OAuth tokens are stored securely per client in the database
+- System uses that client's token for all calendar reads and event writes tied to that client
+- Token refresh is handled automatically so the connection does not break over time
+- [ ] Goal 11 — Gmail Integration
+- All outbound emails are sent from hr@tethrhq.com via Gmail API
+- Emails covered: scheduling link, confirmation, waiting notice, Confirm/Hold approval email, daily digest
+- Every email sent is logged in the database with timestamp, recipient, type, and status
+- [ ] Goal 12 — Scheduled Jobs
+- Daily digest runs every morning and emails Tethr team a list of all interviews from the previous day
+- Token expiry job runs every hour and marks any 7-day-old unused tokens as expired
+- Auto-stage job runs every night and moves any candidates whose interview date has passed into Pending Feedback
+- [ ]  Goal 13 — Communication Log
+- Every email sent, every booking made, every stage change is written to the database with a timestamp
+- Tethr Control Panel can query this log to see the full history of any candidate or any client
+- If something breaks mid-flow, the log shows exactly where it stopped
+- [ ] Goal 14 — Multi-Client Isolation
+- Every booking operation is scoped to a client ID
+- A candidate approved for SynAck cannot see or book into any other client's calendar
+- Multiple clients can have candidates booking simultaneously with zero interference between them
+- [ ] Goal 15 — Role-Based Access for Tethr Team
+- Control Panel supports multiple Tethr team member logins
+- Junior members can approve candidates and send links
+- Only senior/admin accounts can create or delete clients and roles

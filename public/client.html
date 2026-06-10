@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Portal — Interview Availability</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dark-theme">
+  <div class="bg-gradient-glow top-left"></div>
+  <div class="bg-gradient-glow bottom-right"></div>
+
+  <!-- Client Auth Container (Shown first if client not loaded) -->
+  <div class="auth-container" id="client-auth-view">
+    <div class="card glassmorphism auth-card">
+      <div class="auth-header text-center">
+        <i data-lucide="shield-check" class="auth-icon text-primary"></i>
+        <h2>Client Portal Access</h2>
+        <p>Please enter your Client Code to manage availability</p>
+      </div>
+      <form id="client-login-form" class="standard-form">
+        <div class="form-group">
+          <label for="client-code-input">Client Code</label>
+          <input type="text" id="client-code-input" placeholder="e.g. CLI-001" required style="text-transform: uppercase;">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">
+          <span>Access Portal</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
+      </form>
+      <div id="auth-error-msg" class="text-error text-center mt-3" style="display: none;"></div>
+    </div>
+  </div>
+
+  <!-- Dashboard Container (Hidden by default, shown upon auth) -->
+  <div class="app-container" id="client-dashboard-view" style="display: none;">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-container">
+          <img src="logo.png" alt="Tethr Logo" class="brand-logo">
+          <div class="logo-text">
+            <h2 id="client-company-name">Client Portal</h2>
+            <span id="client-code-display">CLI-001</span>
+          </div>
+        </div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-tab="client-availability-tab">
+          <i data-lucide="clock"></i>
+          <span>Availability Windows</span>
+        </button>
+        <button class="nav-btn" data-tab="client-interviews-tab">
+          <i data-lucide="calendar-days"></i>
+          <span>Upcoming Interviews</span>
+        </button>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <button class="btn btn-outline btn-full" id="client-logout-btn">
+          <i data-lucide="log-out"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="content-header">
+        <div class="header-title">
+          <h1 id="client-portal-title">Interview Availability</h1>
+          <p>Define weekly interview hours and connect your Google Calendar.</p>
+        </div>
+        <div class="header-actions">
+          <div id="google-conn-status" class="google-status-pill badge badge-outline">
+            <i data-lucide="alert-circle" class="text-warning"></i>
+            <span>Google Calendar Not Connected</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <!-- Tab 1: Availability Management -->
+        <section id="client-availability-tab" class="tab-content active">
+          <div class="grid-layout cols-3">
+            
+            <!-- Left Panel: OAuth & Settings -->
+            <div class="card glassmorphism span-1">
+              <div class="card-header">
+                <i data-lucide="refresh-cw" class="card-header-icon text-primary"></i>
+                <h3>Integrations</h3>
+              </div>
+              <p class="section-desc">Connect Google Calendar to automatically remove busy times from your interview slots.</p>
+              
+              <!-- OAuth connect container -->
+              <div class="oauth-box text-center">
+                <div id="oauth-disconnected-panel">
+                  <i data-lucide="calendar" class="large-icon text-muted mb-3"></i>
+                  <p class="mb-4">Link your Google Calendar to sync real-time availability.</p>
+                  <button class="btn btn-primary btn-full" id="connect-google-btn">
+                    <i data-lucide="chrome"></i>
+                    <span>Connect Google Calendar</span>
+                  </button>
+                </div>
+                <div id="oauth-connected-panel" style="display: none;">
+                  <i data-lucide="check-circle" class="large-icon text-success mb-3"></i>
+                  <p class="mb-2 text-success">Calendar Connected Successfully</p>
+                  <p class="text-xs text-muted mb-4" id="oauth-connected-email">synack@gmail.com</p>
+                  <button class="btn btn-outline btn-full btn-sm" id="disconnect-google-btn">
+                    <span>Disconnect Calendar</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Help Info -->
+              <div class="info-alert mt-4">
+                <i data-lucide="info" class="text-primary"></i>
+                <p>We only read your <strong>Free/Busy status</strong>. We do not store details of your personal events.</p>
+              </div>
+            </div>
+
+            <!-- Right Panel: Set Availability Hours -->
+            <div class="card glassmorphism span-2">
+              <div class="card-header header-between">
+                <div class="header-left">
+                  <i data-lucide="clock" class="card-header-icon text-secondary"></i>
+                  <h3>Weekly Availability Windows</h3>
+                </div>
+                <button class="btn btn-primary btn-sm" id="save-availability-btn">
+                  <i data-lucide="save"></i>
+                  <span>Save Windows</span>
+                </button>
+              </div>
+              <p class="section-desc">Select the days and times you are open for candidate interviews.</p>
+              
+              <div class="availability-editor">
+                <!-- Days list -->
+                <div class="availability-day-row" data-day="1">
+                  <div class="day-checkbox-wrapper">
+                    <label class="checkbox-container">
+                      <input type="checkbox" class="day-enable">
+                      <span class="checkmark"></span>
+                      Monday
+                    </label>
+                  </div>
+                  <div class="time-range-inputs">
+                    <input type="time" class="time-start" value="09:00" disabled>
+                    <span>to</span>
+                    <input type="time" class="time-end" value="17:00" disabled>
+                  </div>
+                </div>
+
+                <div class="availability-day-row" data-day="2">
+                  <div class="day-checkbox-wrapper">
+                    <label class="checkbox-container">
+                      <input type="checkbox" class="day-enable" checked>
+                      <span class="checkmark"></span>
+                      Tuesday
+                    </label>
+                  </div>
+                  <div class="time-range-inputs">
+                    <input type="time" class="time-start" value="10:00">
+                    <span>to</span>
+                    <input type="time" class="time-end" value="15:00">
+                  </div>
+                </div>
+
+                <div class="availability-day-row" data-day="3">
+                  <div class="day-checkbox-wrapper">
+                    <label class="checkbox-container">
+                      <input type="checkbox" class="day-enable">
+                      <span class="checkmark"></span>
+                      Wednesday
+                    </label>
+                  </div>
+                  <div class="time-range-inputs">
+                    <input type="time" class="time-start" value="09:00" disabled>
+                    <span>to</span>
+                    <input type="time" class="time-end" value="17:00" disabled>
+                  </div>
+                </div>
+
+                <div class="availability-day-row" data-day="4">
+                  <div class="day-checkbox-wrapper">
+                    <label class="checkbox-container">
+                      <input type="checkbox" class="day-enable" checked>
+                      <span class="checkmark"></span>
+                      Thursday
+                    </label>
+                  </div>
+                  <div class="time-range-inputs">
+                    <input type="time" class="time-start" value="10:00">
+                    <span>to</span>
+                    <input type="time" class="time-end" value="15:00">
+                  </div>
+                </div>
+
+                <div class="availability-day-row" data-day="5">
+                  <div class="day-checkbox-wrapper">
+                    <label class="checkbox-container">
+                      <input type="checkbox" class="day-enable">
+                      <span class="checkmark"></span>
+                      Friday
+                    </label>
+                  </div>
+                  <div class="time-range-inputs">
+                    <input type="time" class="time-start" value="09:00" disabled>
+                    <span>to</span>
+                    <input type="time" class="time-end" value="17:00" disabled>
+                  </div>
+                </div>
+
+                <div class="availability-day-row" data-day="6">
+                  <div class="day-checkbox-wrapper">
+                    <label class="checkbox-container">
+                      <input type="checkbox" class="day-enable">
+                      <span class="checkmark"></span>
+                      Saturday
+                    </label>
+                  </div>
+                  <div class="time-range-inputs">
+                    <input type="time" class="time-start" value="09:00" disabled>
+                    <span>to</span>
+                    <input type="time" class="time-end" value="12:00" disabled>
+                  </div>
+                </div>
+
+                <div class="availability-day-row" data-day="0">
+                  <div class="day-checkbox-wrapper">
+                    <label class="checkbox-container">
+                      <input type="checkbox" class="day-enable">
+                      <span class="checkmark"></span>
+                      Sunday
+                    </label>
+                  </div>
+                  <div class="time-range-inputs">
+                    <input type="time" class="time-start" value="09:00" disabled>
+                    <span>to</span>
+                    <input type="time" class="time-end" value="12:00" disabled>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 2: Upcoming Interviews -->
+        <section id="client-interviews-tab" class="tab-content">
+          <div class="card glassmorphism">
+            <div class="card-header">
+              <i data-lucide="calendar-check" class="card-header-icon text-primary"></i>
+              <h3>Upcoming Scheduled Interviews</h3>
+            </div>
+            <div class="table-container">
+              <table class="data-table" id="client-bookings-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Candidate</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="table-empty-row">
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <i data-lucide="calendar"></i>
+                        <p>No interviews scheduled yet.</p>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/client-portal.js"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>

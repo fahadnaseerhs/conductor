@@ -1,0 +1,154 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Client {
+  id                  String               @id @default(uuid())
+  clientCode          String               @unique // e.g., CLI-001
+  name                String
+  gmail               String               @unique
+  googleAccessToken   String?
+  googleRefreshToken  String?
+  googleTokenExpiry   DateTime?
+  status              String               @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  
+  roles               Role[]
+  availabilityWindows AvailabilityWindow[]
+  bookingSlotLocks    BookingSlotLock[]
+  bookings            Booking[]
+  candidates          Candidate[]
+  communicationLogs   CommunicationLog[]
+  bookingTokens       BookingToken[]
+
+  @@map("clients")
+}
+
+model AvailabilityWindow {
+  id         String @id @default(uuid())
+  clientCode String
+  dayOfWeek  Int    // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  startTime  String // Format: "HH:MM" (24h)
+  endTime    String // Format: "HH:MM" (24h)
+  
+  client     Client @relation(fields: [clientCode], references: [clientCode], onDelete: Cascade)
+
+  @@map("availability_windows")
+}
+
+model Role {
+  id         String      @id @default(uuid())
+  title      String      // e.g., Senior Backend Engineer
+  notionDbId String      @unique // One Role, One Notion Database — Always
+  clientCode String
+  isActive   Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  
+  client     Client      @relation(fields: [clientCode], references: [clientCode], onDelete: Cascade)
+  candidates Candidate[]
+
+  @@map("roles")
+}
+
+model Candidate {
+  id            String         @id @default(uuid())
+  notionPageId  String?        @unique
+  name          String
+  email         String
+  stage         String         @default("Approved") // Approved, Link Sent, Slot Picked, Interview Scheduled, Waiting, Pending Feedback
+  roleId        String
+  clientCode    String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  role              Role                 @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  client            Client               @relation(fields: [clientCode], references: [clientCode], onDelete: Cascade)
+  bookingTokens     BookingToken[]
+  bookings          Booking[]
+  communicationLogs CommunicationLog[]
+  approvalActions   ApprovalActionToken[]
+
+  @@map("candidates")
+}
+
+model ApprovalActionToken {
+  id          String    @id @default(uuid())
+  token       String    @unique
+  candidateId String
+  expiresAt   DateTime
+  resolved    Boolean   @default(false)
+  resolution  String?   // CONFIRM or HOLD
+  createdAt   DateTime  @default(now())
+
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@map("approval_action_tokens")
+}
+
+model BookingToken {
+  id           String    @id @default(uuid())
+  token        String    @unique
+  candidateId  String
+  clientCode   String
+  expiresAt    DateTime
+  used         Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  
+  candidate    Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  client       Client    @relation(fields: [clientCode], references: [clientCode], onDelete: Cascade)
+
+  @@map("booking_tokens")
+}
+
+model BookingSlotLock {
+  id          String   @id @default(uuid())
+  clientCode  String
+  slotStart   DateTime
+  slotEnd     DateTime
+  lockedAt    DateTime @default(now())
+  expiresAt   DateTime
+  candidateId String
+  
+  client      Client   @relation(fields: [clientCode], references: [clientCode], onDelete: Cascade)
+
+  @@unique([clientCode, slotStart])
+  @@map("booking_slot_locks")
+}
+
+model Booking {
+  id            String    @id @default(uuid())
+  candidateId   String
+  clientCode    String
+  slotStart     DateTime
+  slotEnd       DateTime
+  googleEventId String?
+  createdAt     DateTime  @default(now())
+  
+  candidate     Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  client        Client    @relation(fields: [clientCode], references: [clientCode], onDelete: Cascade)
+
+  @@map("bookings")
+}
+
+model CommunicationLog {
+  id          String     @id @default(uuid())
+  clientCode  String?
+  candidateId String?
+  type        String     // EMAIL_APPROVAL, EMAIL_LINK, EMAIL_CONFIRMATION, EMAIL_WAITING, DAILY_DIGEST, SYSTEM_ERROR
+  recipient   String
+  subject     String
+  body        String
+  status      String     // SENT, FAILED, PENDING
+  createdAt   DateTime   @default(now())
+  
+  client      Client?    @relation(fields: [clientCode], references: [clientCode], onDelete: SetNull)
+  candidate   Candidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+
+  @@map("communication_logs")
+}

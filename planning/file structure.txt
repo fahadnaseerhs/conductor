@@ -1,0 +1,141 @@
+### Conductor — File Structure (Goal-Wise)
+#### Top Level
+```conductor/
+├── src/
+├── prisma/
+├── .env
+├── .env.example
+├── package.json
+├── tsconfig.json
+└── README.md
+```
+#### Inside src/
+This is where everything lives. Break it into 6 zones.
+```src/
+├── integrations/
+├── services/
+├── routes/
+├── jobs/
+├── data/
+├── utils/
+└── index.ts
+```
+#### Zone 1 — Integrations
+Raw connections to external services. No business logic here. Just "talk to this API and return what it says."
+```integrations/
+├── notion/
+│   ├── notionClient.ts        — initializes Notion SDK with auth token
+│   ├── getCandidates.ts       — reads candidate records from a Notion DB
+│   ├── updateCandidateStage.ts — writes stage changes back to Notion
+│   └── getRoleDatabase.ts     — fetches which Notion DB belongs to which role
+│
+├── google/
+│   ├── googleAuth.ts          — handles OAuth flow + token refresh per client
+│   ├── calendarRead.ts        — reads freebusy data from Google Calendar API
+│   ├── calendarWrite.ts       — creates calendar events, adds attendees
+│   └── gmailSend.ts           — sends emails from hr@tethrhq.com via Gmail API
+```
+#### Zone 2 — Services
+This is the brain. Business logic lives here. Each file answers one specific question the system needs to resolve.
+```services/
+├── availability/
+│   ├── getAvailabilityWindows.ts  — reads what windows client set (e.g. Tue/Thu 10-3)
+│   ├── getFreeBusy.ts             — calls Google Calendar freebusy for that client
+│   └── calculateOpenSlots.ts      — subtracts busy from windows = bookable slots
+│
+├── booking/
+│   ├── lockSlot.ts                — reserves a slot in DB before confirming (race condition fix)
+│   ├── confirmBooking.ts          — finalizes booking, triggers calendar + email + Notion
+│   └── releaseSlot.ts             — frees a locked slot if confirmation fails or times out
+│
+├── candidates/
+│   ├── approveCandidiate.ts       — handles what happens when Tethr approves someone
+│   ├── generateBookingToken.ts    — creates unique one-time link token tied to candidate+client
+│   └── validateBookingToken.ts    — checks token is valid, not expired, not already used
+│
+├── clients/
+│   ├── createClient.ts            — creates client record, assigns CLI-XXX code
+│   └── getClientByCode.ts         — looks up client by their code
+│
+├── notifications/
+│   ├── sendSchedulingLink.ts      — sends the booking link email to candidate
+│   ├── sendConfirmation.ts        — sends confirmation email after booking
+│   ├── sendWaitingNotice.ts       — notifies candidate they are on waiting list
+│   └── sendApprovalCheckEmail.ts  — sends Tethr team the Confirm/Hold email
+│
+└── pipeline/
+    ├── syncFromNotion.ts          — pulls current candidate stages from Notion into DB
+    └── pushToNotion.ts            — writes stage updates from system back to Notion
+```
+#### Zone 3 — Routes
+HTTP endpoints. These receive requests and hand off to services. No logic here, just routing.
+```routes/
+├── webhooks/
+│   ├── notionWebhook.ts       — receives stage change events from Notion
+│   └── emailAction.ts         — handles Confirm / Hold button clicks from emails
+│
+├── booking/
+│   ├── getSlots.ts            — candidate page requests available slots
+│   └── submitBooking.ts       — candidate submits their chosen slot
+│
+├── client/
+│   ├── setAvailability.ts     — client sets their interview windows
+│   └── connectCalendar.ts     — OAuth callback when client connects Google Calendar
+│
+├── internal/
+│   ├── approveCandidate.ts    — Tethr clicks Send Scheduling Link in dashboard
+│   └── getClientList.ts       — Control panel fetches all clients
+│
+└── index.ts                   — registers all routes onto the Express app
+```
+#### Zone 4 — Jobs
+Scheduled tasks that run on a timer, not triggered by a request.
+```jobs/
+├── dailyDigest.ts             — runs every morning, emails Tethr list of yesterday's interviews
+├── expireTokens.ts            — runs every hour, marks 7-day-old booking links as expired
+├── autoStageUpdate.ts         — runs every night, moves past-interview candidates to Pending Feedback
+└── scheduler.ts               — registers all jobs with their cron times in one place
+```
+#### Zone 5 — Data
+Prisma schema and any direct DB query helpers.
+```data/
+├── schema.prisma (lives in /prisma/ at root)
+│
+└── queries/
+    ├── clientQueries.ts       — DB reads/writes for client records
+    ├── candidateQueries.ts    — DB reads/writes for candidate records
+    ├── bookingQueries.ts      — DB reads/writes for bookings and slot locks
+    └── tokenQueries.ts        — DB reads/writes for booking link tokens
+```
+#### Zone 6 — Utils
+Small shared helpers used across zones. Nothing domain-specific.
+```utils/
+├── generateCode.ts            — generates CLI-001 style codes
+├── timeSlotHelpers.ts         — date/time math for slot calculation
+├── logger.ts                  — consistent logging format across the whole app
+└── errorHandler.ts            — central error handler Express uses
+```
+#### The Entry Point
+```src/index.ts
+```
+This file does four things only:
+- Starts the Express server
+- Registers all routes
+- Starts the job scheduler
+- Connects to the database
+Nothing else goes here.
+#### Prisma Folder
+```prisma/
+├── schema.prisma              — defines all your DB tables (Client, Candidate, Booking, Token, Log)
+└── migrations/                — auto-generated by Prisma when schema changes
+```
+#### How These Zones Connect in Practice
+When a candidate clicks Confirm on their booking page, here is the exact path through this structure:
+1. Request hits routes/booking/submitBooking.ts
+2. Route calls services/candidates/validateBookingToken.ts — is this link valid?
+3. Route calls services/booking/lockSlot.ts — is this slot still free?
+4. Route calls services/booking/confirmBooking.ts — finalize everything
+5. confirmBooking calls integrations/google/calendarWrite.ts — create the event
+6. confirmBooking calls services/pipeline/pushToNotion.ts — update stage
+7. confirmBooking calls services/notifications/sendConfirmation.ts — send emails
+8. sendConfirmation calls integrations/google/gmailSend.ts — actual email send

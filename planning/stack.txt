@@ -1,0 +1,40 @@
+#### Tech Stack Recommendation
+Runtime: Node.js with TypeScript
+Your integrations are all Google (Calendar, Gmail, OAuth) and Notion. All of these have official JavaScript/TypeScript SDKs. Using Node means you are working with the same language the SDKs are written for, so no translation layer, no wrapper issues.
+Framework: Express.js
+You need a simple HTTP server that receives webhook calls from Notion, handles the one-click email button URLs, and responds to booking requests from the candidate page. Express is minimal and does exactly this without overhead. You do not need Next.js or anything heavier here because the Conductor has no UI.
+Database: PostgreSQL
+You need to store:
+- Client records and their client codes
+- Role records linked to Notion page IDs
+- Candidate records with their unique booking link tokens
+- Booking slot locks (for concurrent conflict handling)
+- Communication logs
+Notion is your source of truth for candidate pipeline data but it is not a database you run queries against. PostgreSQL handles everything the system needs to track internally — token validation, slot locking, logs.
+ORM: Prisma
+Prisma sits on top of PostgreSQL and lets you define your data models clearly. It also handles migrations cleanly, which matters when your schema evolves as you build.
+Job Scheduler: node-cron or BullMQ
+You need timed jobs:
+- Daily digest email sent every morning
+- Auto-move candidates to Pending Feedback after interview date passes
+- Link expiry check (7-day token cleanup)
+BullMQ is better if you expect volume because it uses a queue with retry logic. node-cron is simpler if you just need scheduled tasks. Start with node-cron, upgrade if needed.
+Email: Gmail API (not Nodemailer)
+Since emails come from hr@tethrhq.com which is a Google Workspace account, you use the Gmail API directly with OAuth credentials for that account. Nodemailer with SMTP works too but the Gmail API gives you better deliverability and you can read send status programmatically.
+Google Calendar: Google Calendar API v3
+For reading freebusy, creating events, and adding attendees. You will use service account credentials for the system-level operations and OAuth tokens stored per client for reading their specific calendars.
+Notion: Notion API (official SDK)
+For reading candidate data, updating stage fields, and listening to database changes. Notion does not push webhooks natively in a reliable way, so you will poll on a schedule or use their webhook beta carefully.
+Hosting: Railway or Render
+Both support Node.js, PostgreSQL, and environment variables out of the box. Railway is slightly cleaner for this kind of backend-only service. You do not need AWS or complex infrastructure at this stage.
+
+### File structure goal wise
+
+
+The reason is that this system has distinct responsibility zones. If you structure by feature (like putting all Google Calendar code in one folder) you will end up mixing concerns — the availability calculation logic gets tangled with the event creation logic which gets tangled with the OAuth token refresh logic.
+Goal-wise means you structure around what each piece of the system is responsible for:
+- Integrations layer — raw connections to Notion, Google Calendar, Gmail. Nothing smart here, just talking to external services.
+- Services layer — the actual business logic. Availability calculation, slot locking, token generation. This is where the decisions happen.
+- Routes layer — HTTP endpoints. Webhook receiver, booking confirmation handler, one-click email URL handler.
+- Jobs layer — scheduled tasks. Daily digest, link expiry, auto-stage updates.
+- Data layer — Prisma schema and database access.

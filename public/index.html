@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tethr Conductor — Control Panel</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons for premium feel -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dark-theme">
+  <!-- Dynamic background gradients -->
+  <div class="bg-gradient-glow top-left"></div>
+  <div class="bg-gradient-glow bottom-right"></div>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-container">
+          <img src="logo.png" alt="Tethr Logo" class="brand-logo">
+          <div class="logo-text">
+            <h2>Conductor</h2>
+            <span>Tethr Control Panel</span>
+          </div>
+        </div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-tab="clients-tab">
+          <i data-lucide="users"></i>
+          <span>Client Management</span>
+        </button>
+        <button class="nav-btn" data-tab="roles-tab">
+          <i data-lucide="briefcase"></i>
+          <span>Role Management</span>
+        </button>
+        <button class="nav-btn" data-tab="pipeline-tab">
+          <i data-lucide="git-pull-request"></i>
+          <span>Candidate Pipeline</span>
+        </button>
+        <button class="nav-btn" data-tab="logs-tab">
+          <i data-lucide="history"></i>
+          <span>Communication Log</span>
+        </button>
+        <div class="nav-divider"></div>
+        <button class="nav-btn sandbox-btn" data-tab="sandbox-tab">
+          <i data-lucide="terminal"></i>
+          <span>Developer Sandbox</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="avatar">T</div>
+          <div class="user-info">
+            <span class="user-name">Tethr Admin</span>
+            <span class="user-role">Super Admin</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <header class="content-header">
+        <div class="header-title">
+          <h1 id="page-title">Client Management</h1>
+          <p id="page-subtitle">Add clients, view active profiles, and manage system codes.</p>
+        </div>
+        <div class="header-actions">
+          <span class="badge mode-badge" id="environment-badge">
+            <span class="indicator pulse"></span>
+            Mock Sandbox
+          </span>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <!-- 1. Client Management Tab -->
+        <section id="clients-tab" class="tab-content active">
+          <div class="grid-layout">
+            <!-- Left panel: Add Client Form -->
+            <div class="card glassmorphism form-card">
+              <div class="card-header">
+                <i data-lucide="user-plus" class="card-header-icon text-primary"></i>
+                <h3>Add New Client</h3>
+              </div>
+              <form id="add-client-form" class="standard-form">
+                <div class="form-group">
+                  <label for="client-name">Company / Client Name</label>
+                  <input type="text" id="client-name" name="name" placeholder="e.g. SynAck" required>
+                </div>
+                <div class="form-group">
+                  <label for="client-gmail">Client Gmail Address</label>
+                  <input type="email" id="client-gmail" name="gmail" placeholder="e.g. contact@synack.com" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                  <i data-lucide="plus-circle"></i>
+                  <span>Register Client</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Right panel: Clients List -->
+            <div class="card glassmorphism list-card">
+              <div class="card-header header-between">
+                <div class="header-left">
+                  <i data-lucide="list" class="card-header-icon text-secondary"></i>
+                  <h3>Active Clients</h3>
+                </div>
+                <button class="btn btn-icon-text btn-outline btn-sm" id="refresh-clients-btn">
+                  <i data-lucide="refresh-cw" class="icon-spin-hover"></i>
+                  <span>Refresh</span>
+                </button>
+              </div>
+              <div class="table-container">
+                <table class="data-table" id="clients-table">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Client Name</th>
+                      <th>Gmail</th>
+                      <th>Roles</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="table-empty-row">
+                      <td colspan="6">
+                        <div class="empty-state">
+                          <i data-lucide="inbox"></i>
+                          <p>No clients registered yet.</p>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Role Management Tab -->
+        <section id="roles-tab" class="tab-content">
+          <div class="grid-layout">
+            <!-- Left Panel: Create Role -->
+            <div class="card glassmorphism form-card">
+              <div class="card-header">
+                <i data-lucide="briefcase" class="card-header-icon text-primary"></i>
+                <h3>Create New Role</h3>
+              </div>
+              <form id="add-role-form" class="standard-form">
+                <div class="form-group">
+                  <label for="role-client">Select Client</label>
+                  <select id="role-client" name="clientCode" required>
+                    <option value="" disabled selected>Select a client...</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="role-title">Role Title</label>
+                  <input type="text" id="role-title" name="title" placeholder="e.g. Senior Backend Engineer" required>
+                </div>
+                <div class="form-group">
+                  <label for="role-notion-id">Notion Database Page ID</label>
+                  <input type="text" id="role-notion-id" name="notionDbId" placeholder="e.g. 8b6a37fc9a1..." required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                  <i data-lucide="plus-circle"></i>
+                  <span>Add Role Mapping</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Right Panel: Roles List -->
+            <div class="card glassmorphism list-card">
+              <div class="card-header header-between">
+                <div class="header-left">
+                  <i data-lucide="layers" class="card-header-icon text-secondary"></i>
+                  <h3>Role Mappings</h3>
+                </div>
+                <button class="btn btn-icon-text btn-outline btn-sm" id="refresh-roles-btn">
+                  <i data-lucide="refresh-cw"></i>
+                  <span>Refresh</span>
+                </button>
+              </div>
+              <div class="table-container">
+                <table class="data-table" id="roles-table">
+                  <thead>
+                    <tr>
+                      <th>Client</th>
+                      <th>Role Title</th>
+                      <th>Notion Database ID</th>
+                      <th>Created At</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="table-empty-row">
+                      <td colspan="5">
+                        <div class="empty-state">
+                          <i data-lucide="inbox"></i>
+                          <p>No role mappings configured yet.</p>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Candidate Pipeline Tab -->
+        <section id="pipeline-tab" class="tab-content">
+          <div class="card glassmorphism">
+            <div class="card-header header-between">
+              <div class="header-left">
+                <i data-lucide="trello" class="card-header-icon text-primary"></i>
+                <h3>Notion Synced Kanban Board</h3>
+              </div>
+              <div class="header-right-actions">
+                <button class="btn btn-sm btn-outline btn-icon-text" id="sync-notion-btn">
+                  <i data-lucide="rotate-cw"></i>
+                  <span>Sync Notion Board</span>
+                </button>
+              </div>
+            </div>
+            
+            <div class="kanban-board-container">
+              <div class="kanban-column" id="col-approved">
+                <div class="column-header">
+                  <span class="column-title">Approved</span>
+                  <span class="column-count">0</span>
+                </div>
+                <div class="column-cards" id="cards-approved"></div>
+              </div>
+              
+              <div class="kanban-column" id="col-link-sent">
+                <div class="column-header">
+                  <span class="column-title">Link Sent</span>
+                  <span class="column-count">0</span>
+                </div>
+                <div class="column-cards" id="cards-link-sent"></div>
+              </div>
+
+              <div class="kanban-column" id="col-slot-picked">
+                <div class="column-header">
+                  <span class="column-title">Slot Picked</span>
+                  <span class="column-count">0</span>
+                </div>
+                <div class="column-cards" id="cards-slot-picked"></div>
+              </div>
+
+              <div class="kanban-column" id="col-interview-scheduled">
+                <div class="column-header">
+                  <span class="column-title">Scheduled</span>
+                  <span class="column-count">0</span>
+                </div>
+                <div class="column-cards" id="cards-scheduled"></div>
+              </div>
+
+              <div class="kanban-column" id="col-waiting">
+                <div class="column-header">
+                  <span class="column-title">Waiting List</span>
+                  <span class="column-count">0</span>
+                </div>
+                <div class="column-cards" id="cards-waiting"></div>
+              </div>
+
+              <div class="kanban-column" id="col-pending-feedback">
+                <div class="column-header">
+                  <span class="column-title">Pending Feedback</span>
+                  <span class="column-count">0</span>
+                </div>
+                <div class="column-cards" id="cards-pending-feedback"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Communication Log Tab -->
+        <section id="logs-tab" class="tab-content">
+          <div class="card glassmorphism">
+            <div class="card-header header-between">
+              <div class="header-left">
+                <i data-lucide="history" class="card-header-icon text-primary"></i>
+                <h3>Communication & Event Logs</h3>
+              </div>
+              <button class="btn btn-icon-text btn-outline btn-sm" id="refresh-logs-btn">
+                <i data-lucide="refresh-cw"></i>
+                <span>Refresh</span>
+              </button>
+            </div>
+            <div class="log-search-bar">
+              <i data-lucide="search" class="search-icon"></i>
+              <input type="text" id="log-search-input" placeholder="Search logs by email, subject, or type...">
+            </div>
+            <div class="table-container">
+              <table class="data-table" id="logs-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Recipient</th>
+                    <th>Type</th>
+                    <th>Subject</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="table-empty-row">
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <i data-lucide="activity"></i>
+                        <p>No activity logs recorded yet.</p>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Developer Sandbox Tab -->
+        <section id="sandbox-tab" class="tab-content">
+          <div class="grid-layout cols-2">
+            <!-- Sandbox Notion Simulator -->
+            <div class="card glassmorphism">
+              <div class="card-header">
+                <i data-lucide="database" class="card-header-icon text-primary"></i>
+                <h3>Mock Notion Database (Simulator)</h3>
+              </div>
+              <p class="section-desc">Simulate a candidate moving stages in Notion to test Conductor's auto-sync and email approvals.</p>
+              
+              <form id="sandbox-candidate-form" class="standard-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sandbox-cand-name">Candidate Name</label>
+                    <input type="text" id="sandbox-cand-name" placeholder="John Doe" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sandbox-cand-email">Candidate Email</label>
+                    <input type="email" id="sandbox-cand-email" placeholder="john.doe@example.com" required>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sandbox-role">Select Role</label>
+                    <select id="sandbox-role" required>
+                      <option value="" disabled selected>Select a role...</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="sandbox-stage">Pipeline Stage</label>
+                    <select id="sandbox-stage" required>
+                      <option value="Screening">Screening (Not Tracked)</option>
+                      <option value="Approved" selected>Approved (Triggers Confirm Email)</option>
+                      <option value="Link Sent">Link Sent</option>
+                      <option value="Slot Picked">Slot Picked</option>
+                      <option value="Interview Scheduled">Interview Scheduled</option>
+                      <option value="Waiting">Waiting</option>
+                      <option value="Pending Feedback">Pending Feedback</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-full">
+                  <i data-lucide="play-circle"></i>
+                  <span>Upsert Candidate in Mock Notion</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Sandbox Email Box -->
+            <div class="card glassmorphism">
+              <div class="card-header header-between">
+                <div class="header-left">
+                  <i data-lucide="mail" class="card-header-icon text-accent"></i>
+                  <h3>System Outbox (Mock Gmail Client)</h3>
+                </div>
+                <span class="badge badge-accent">Live Stream</span>
+              </div>
+              <p class="section-desc">Inspect emails sent by the system. Trigger Confirm/Hold links instantly.</p>
+              
+              <div class="email-mock-container" id="email-stream">
+                <div class="email-empty-state">
+                  <i data-lucide="mail-warning"></i>
+                  <p>Outbox is empty. Trigger an event (like adding an Approved candidate) to send a mock email.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal for displaying log detail / email content details -->
+  <div class="modal-overlay" id="modal-container">
+    <div class="modal card glassmorphism">
+      <div class="modal-header">
+        <h3 id="modal-title">Log Details</h3>
+        <button class="btn-close" id="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-content">
+        <!-- Dyn content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="js/app.js"></script>
+  <script>
+    // Initialize icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>
